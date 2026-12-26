@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: db, namespace: a4}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+        - name: db
+          image: mariadb:10.11
+          args: ["--innodb-buffer-pool-size=64M"]
+          env:
+            - {name: MARIADB_ROOT_PASSWORD, value: rootpass123}
+            - {name: MARIADB_DATABASE, value: tasksdb}
+            - {name: MARIADB_USER, value: appuser}
+            - {name: MARIADB_PASSWORD, value: apppass123}
+          ports:
+            - containerPort: 3306
+          resources:
+            requests: {cpu: 100m, memory: 200Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/mysql}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: db-pvc}
+        - name: init
+          configMap: {name: db-init}
